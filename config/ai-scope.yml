@@ -1,0 +1,64 @@
+# Single source of truth for advisory scope + thresholds. Never hardcode these in scripts.
+#
+# advisory_category_id MUST be replaced at go-live with the real node ID of the
+# "🔐 Security Advisories" Discussion category (captured in Task 1 Step 6). The placeholder
+# below keeps config loadable and tests green until then.
+advisory_category_id: "PLACEHOLDER_SET_AT_GO_LIVE"
+
+per_run_cap: 15        # max proposals opened per scan run
+expiry_days: 14        # auto-close un-actioned proposals after this many days
+
+sources:
+  ghsa: true           # GitHub Advisory Database (GraphQL)
+  kev: true            # CISA Known Exploited Vulnerabilities catalog
+
+# An advisory is in scope if ANY affected package is in an allowlisted ecosystem below,
+# OR ANY keyword matches its summary/details (case-insensitive).
+ecosystems:
+  pip:
+    - langchain
+    - langchain-core
+    - langchain-community
+    - llama-index
+    - transformers
+    - vllm
+    - tritonclient
+    - ollama
+    - torchserve
+    - gradio
+    - mlflow
+    - ray
+    - chromadb
+    - qdrant-client
+    - weaviate-client
+    - openai
+    - anthropic
+    - litellm
+    - guardrails-ai
+    - haystack-ai
+  npm:
+    - langchain
+    - "@langchain/core"
+    - "llamaindex"
+    - "@huggingface/inference"
+    - ollama
+  go:
+    - github.com/ollama/ollama
+
+keywords:
+  - LLM
+  - large language model
+  - prompt injection
+  - jailbreak
+  - model inference
+  - inference server
+  - AI agent
+  - agentic
+  - RAG
+  - retrieval-augmented
+  - embedding
+  - fine-tun
+  - MCP
+  - vector database
+  - vector store
+  - model serving
