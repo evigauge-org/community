@@ -1,0 +1,26 @@
+[
+  {
+    "file": "announcements-welcome.md",
+    "title": "👋 Welcome to the Evigauge Community",
+    "category": "Announcements",
+    "pin": true
+  },
+  {
+    "file": "security-advisories-how-it-works.md",
+    "title": "📌 How the Security Advisories feed works",
+    "category": "Security Advisories",
+    "pin": true
+  },
+  {
+    "file": "resources-starter-pack.md",
+    "title": "🧰 AI security & observability — a starter pack",
+    "category": "Resources & Tools",
+    "pin": false
+  },
+  {
+    "file": "ai-security-prompt-injection-discussion.md",
+    "title": "🛡️ What actually stops prompt injection in production?",
+    "category": "AI Security",
+    "pin": false
+  }
+]
