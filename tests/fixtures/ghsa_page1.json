@@ -1,0 +1,30 @@
+{
+  "data": {
+    "securityAdvisories": {
+      "nodes": [
+        {
+          "ghsaId": "GHSA-aaaa-bbbb-cccc",
+          "summary": "Prompt injection in langchain lets attackers exfiltrate data",
+          "description": "A crafted document can override system instructions.",
+          "severity": "HIGH",
+          "cvss": { "score": 8.1 },
+          "publishedAt": "2026-12-01T10:00:00Z",
+          "identifiers": [
+            { "type": "GHSA", "value": "GHSA-aaaa-bbbb-cccc" },
+            { "type": "CVE", "value": "CVE-2026-1111" }
+          ],
+          "references": [ { "url": "https://github.com/advisories/GHSA-aaaa-bbbb-cccc" } ],
+          "vulnerabilities": {
+            "nodes": [
+              {
+                "package": { "ecosystem": "PIP", "name": "langchain" },
+                "vulnerableVersionRange": "< 0.3.1"
+              }
+            ]
+          }
+        }
+      ],
+      "pageInfo": { "hasNextPage": true, "endCursor": "CURSOR1" }
+    }
+  }
+}

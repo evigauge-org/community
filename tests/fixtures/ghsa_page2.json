@@ -1,0 +1,27 @@
+{
+  "data": {
+    "securityAdvisories": {
+      "nodes": [
+        {
+          "ghsaId": "GHSA-dddd-eeee-ffff",
+          "summary": "Unscored issue in some-random-web-lib",
+          "description": "Not AI related.",
+          "severity": "MODERATE",
+          "cvss": { "score": null },
+          "publishedAt": "2026-12-02T10:00:00Z",
+          "identifiers": [ { "type": "GHSA", "value": "GHSA-dddd-eeee-ffff" } ],
+          "references": [ { "url": "https://github.com/advisories/GHSA-dddd-eeee-ffff" } ],
+          "vulnerabilities": {
+            "nodes": [
+              {
+                "package": { "ecosystem": "NPM", "name": "some-random-web-lib" },
+                "vulnerableVersionRange": "< 1.2.0"
+              }
+            ]
+          }
+        }
+      ],
+      "pageInfo": { "hasNextPage": false, "endCursor": "CURSOR2" }
+    }
+  }
+}

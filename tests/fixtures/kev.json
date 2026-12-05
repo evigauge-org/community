@@ -1,0 +1,23 @@
+{
+  "title": "CISA Catalog of Known Exploited Vulnerabilities",
+  "vulnerabilities": [
+    {
+      "cveID": "CVE-2026-1111",
+      "vendorProject": "LangChain",
+      "product": "langchain",
+      "vulnerabilityName": "LangChain Prompt Injection Vulnerability",
+      "shortDescription": "LangChain contains a prompt injection vulnerability exploited in the wild.",
+      "dateAdded": "2026-12-03",
+      "knownRansomwareCampaignUse": "Unknown"
+    },
+    {
+      "cveID": "CVE-2026-2222",
+      "vendorProject": "Acme",
+      "product": "router-firmware",
+      "vulnerabilityName": "Acme Router OS Command Injection",
+      "shortDescription": "A network appliance command injection, unrelated to AI.",
+      "dateAdded": "2026-12-03",
+      "knownRansomwareCampaignUse": "Known"
+    }
+  ]
+}
