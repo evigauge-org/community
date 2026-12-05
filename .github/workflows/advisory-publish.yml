@@ -1,0 +1,39 @@
+name: advisory-publish
+
+# Human-in-the-loop publish. Fires when a maintainer adds the `approved` label to an advisory
+# proposal. The script re-verifies maintainer identity and re-fetches the advisory from its
+# authoritative source before posting — the issue body is never trusted.
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+  issues: write
+  discussions: write
+
+concurrency:
+  group: advisory-publish-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Cheap pre-gate; the script still re-checks maintainer membership authoritatively.
+    if: github.event.label.name == 'approved'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Publish approved advisory
+        env:
+          ADVISORY_TOKEN: ${{ secrets.ADVISORY_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ADVISORY_REPO: ${{ github.repository }}
+          MAINTAINERS_TEAM: community-maintainers
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: python -m scripts.advisory.publish
