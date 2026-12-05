@@ -1,0 +1,56 @@
+name: advisory-scan
+
+# Scans GHSA + CISA KEV for new AI-and-adjacent advisories and opens a proposal issue for each,
+# for maintainer review. It NEVER posts to the Security Advisories feed — publishing happens only
+# after a maintainer approves a proposal (see advisory-publish.yml).
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"   # every 6 hours
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run without opening issues"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write           # commit updated state/seen.json
+  issues: write             # open + expire proposal issues
+
+concurrency:
+  group: advisory-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Scan and open proposals
+        env:
+          # ADVISORY_TOKEN posts as the bot identity (PAT) if set; otherwise falls back to the
+          # workflow GITHUB_TOKEN for issue creation.
+          ADVISORY_TOKEN: ${{ secrets.ADVISORY_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ADVISORY_REPO: ${{ github.repository }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python -m scripts.advisory.scan --dry-run
+          else
+            python -m scripts.advisory.scan
+          fi
+      - name: Persist seen-state
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          if ! git diff --quiet -- state/seen.json; then
+            git config user.name "evigauge-advisory-bot"
+            git config user.email "community@evigauge.com"
+            git add state/seen.json
+            git commit -m "chore(advisory): update seen-state [skip ci]"
+            git push
+          fi
