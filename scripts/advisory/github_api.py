@@ -36,6 +36,10 @@ class GitHubAPI:
         return self.http("POST", f"{REST}/repos/{self.repo}/issues/{number}/labels",
                          headers=self._rest_headers(), body={"labels": labels})
 
+    def remove_label(self, number: int, name: str) -> dict:
+        return self.http("DELETE", f"{REST}/repos/{self.repo}/issues/{number}/labels/{name}",
+                         headers=self._rest_headers())
+
     def close_issue(self, number: int, reason: str = "not_planned") -> dict:
         return self.http("PATCH", f"{REST}/repos/{self.repo}/issues/{number}",
                          headers=self._rest_headers(),

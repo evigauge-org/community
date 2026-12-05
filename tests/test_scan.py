@@ -6,7 +6,7 @@ import yaml
 from scripts.advisory.config import ScopeConfig
 from scripts.advisory.model import Advisory
 from scripts.advisory.publishers import RecordingPublisher
-from scripts.advisory.scan import run, expire_stale
+from scripts.advisory.scan import run, expire_stale, gather_advisories
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -66,6 +66,26 @@ def test_expire_closes_old_unactioned_proposals_only():
     closed = expire_stale(issues, api, _cfg(expiry=14), now=now)
     assert closed == [1]
     assert (1, "not_planned") in api.closed
+
+
+def test_run_embeds_machine_readable_advisory_marker():
+    a = Advisory(id="CVE-A", source="ghsa", packages=[("pip", "langchain", "<1")],
+                 summary="prompt injection", cvss=9.0)
+    pub = RecordingPublisher()
+    run([a], set(), _cfg(), pub)
+    assert "<!-- advisory: CVE-A source: ghsa -->" in pub.proposals[0]["body"]
+
+
+def test_gather_advisories_fails_open_when_one_source_errors():
+    def ok_kev(http):
+        return [Advisory(id="CVE-KEV", source="kev", kev=True)]
+
+    def broken_ghsa(token, http):
+        raise RuntimeError("GHSA 503")
+
+    advs = gather_advisories(_cfg(), token="t", http=None,
+                             fetch_ghsa=broken_ghsa, fetch_kev=ok_kev)
+    assert [a.id for a in advs] == ["CVE-KEV"]   # GHSA failure did not suppress KEV
 
 
 def test_scan_workflow_yaml_is_valid_and_scheduled():

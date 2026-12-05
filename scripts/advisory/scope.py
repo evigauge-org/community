@@ -12,9 +12,16 @@ from .model import Advisory
 
 
 def in_scope(advisory: Advisory, cfg: ScopeConfig) -> bool:
+    all_names = {n.lower() for names in cfg.ecosystems.values() for n in names}
     for ecosystem, name, _range in advisory.packages:
-        allow = {n.lower() for n in cfg.packages(ecosystem)}
-        if name and name.lower() in allow:
+        if not name:
+            continue
+        if ecosystem:
+            if name.lower() in {n.lower() for n in cfg.packages(ecosystem)}:
+                return True
+        # KEV (and other) entries arrive with no ecosystem; match the product name against the
+        # full allowlist so a known-exploited AI package is caught even without a keyword.
+        elif name.lower() in all_names:
             return True
     haystack = f"{advisory.summary}\n{advisory.details}".lower()
     return any(kw.lower() in haystack for kw in cfg.keywords)

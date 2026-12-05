@@ -24,6 +24,29 @@ def _labels_for(a: Advisory) -> list[str]:
     return labels
 
 
+def _proposal_body(a: Advisory) -> str:
+    # Append a machine-readable marker so publish can recover the canonical id even if a maintainer
+    # edits the (human-readable) title. The id is only used to RE-FETCH authoritative data.
+    return f"{render_body(a)}\n\n<!-- advisory: {a.id} source: {a.source or 'manual'} -->"
+
+
+def gather_advisories(cfg, token: str, http, *, fetch_ghsa, fetch_kev) -> list[Advisory]:
+    """Collect advisories from the enabled sources, failing OPEN: a source that errors is logged
+    and skipped so one outage never suppresses the others (hard constraint)."""
+    out: list[Advisory] = []
+    if cfg.sources.get("ghsa") and token:
+        try:
+            out += fetch_ghsa(token=token, http=http)
+        except Exception as e:  # noqa: BLE001 - fail open per spec
+            print(f"[warn] GHSA fetch failed, skipping: {e}", file=sys.stderr)
+    if cfg.sources.get("kev"):
+        try:
+            out += fetch_kev(http=http)
+        except Exception as e:  # noqa: BLE001 - fail open per spec
+            print(f"[warn] KEV fetch failed, skipping: {e}", file=sys.stderr)
+    return out
+
+
 def run(advisories: list[Advisory], seen: set[str], cfg, publisher) -> dict:
     """Select new in-scope advisories and open a proposal for each via `publisher`.
 
@@ -32,7 +55,7 @@ def run(advisories: list[Advisory], seen: set[str], cfg, publisher) -> dict:
     selected = select_new(advisories, seen, cfg)
     opened_ids: list[str] = []
     for a in selected:
-        publisher.open_proposal(render_title(a), render_body(a), _labels_for(a))
+        publisher.open_proposal(render_title(a), _proposal_body(a), _labels_for(a))
         seen.add(a.id)
         opened_ids.append(a.id)
     return {"selected_ids": [a.id for a in selected], "opened_ids": opened_ids}
@@ -75,11 +98,8 @@ def main(argv=None) -> int:
     token = os.environ.get("ADVISORY_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
 
     from .sources import default_http, fetch_ghsa, fetch_kev
-    advisories: list[Advisory] = []
-    if cfg.sources.get("ghsa") and token:
-        advisories += fetch_ghsa(token=token, http=default_http)
-    if cfg.sources.get("kev"):
-        advisories += fetch_kev(http=default_http)
+    advisories = gather_advisories(cfg, token, default_http,
+                                   fetch_ghsa=fetch_ghsa, fetch_kev=fetch_kev)
 
     if args.dry_run or not token:
         from .publishers import RecordingPublisher

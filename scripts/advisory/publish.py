@@ -21,25 +21,34 @@ import sys
 from .format import render_body, render_title
 
 _TITLE_RE = re.compile(r"\[Advisory\]\s+(\S+)\s+[—-]")
-_BODY_RE = re.compile(r"<!--\s*advisory:\s*(\S+)\s*-->")
+_BODY_RE = re.compile(r"<!--\s*advisory:\s*(\S+)")
 
 
 def extract_advisory_id(issue: dict) -> str | None:
-    m = _TITLE_RE.search(issue.get("title", ""))
+    # Prefer the machine-readable marker in the body — it is written by the scanner and far less
+    # likely to be edited than the human-readable title.
+    m = _BODY_RE.search(issue.get("body", "") or "")
     if m:
         return m.group(1)
-    m = _BODY_RE.search(issue.get("body", "") or "")
+    m = _TITLE_RE.search(issue.get("title", ""))
     return m.group(1) if m else None
 
 
 def is_maintainer(http, token: str, org: str, team: str, user: str) -> bool:
-    """True iff `user` is an active member of org/team. Any error (404, network) → False."""
+    """True iff `user` is an active member of org/team.
+
+    A 404 means 'not a member' → False. Any OTHER error (403 token-scope, 5xx, network) is NOT
+    silently mapped to False — it is re-raised so the Action fails loudly and the approval can be
+    re-run, rather than silently eating a real maintainer's approval.
+    """
     url = f"https://api.github.com/orgs/{org}/teams/{team}/memberships/{user}"
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
     try:
         data = http("GET", url, headers=headers)
-    except Exception:
-        return False
+    except Exception as e:  # noqa: BLE001
+        if getattr(e, "code", None) == 404:
+            return False
+        raise
     return (data or {}).get("state") == "active"
 
 
@@ -49,6 +58,12 @@ def publish_approved(issue: dict, cfg, publisher, fetch_by_id, token: str, http,
     maintainer check and the source re-fetch succeed."""
     if not actor_is_maintainer:
         return {"published": False, "reason": "not-maintainer"}
+
+    # Idempotency: never post twice for the same proposal (re-applying `approved`, or a replayed
+    # event, must not create a duplicate Discussion in a public feed).
+    label_names = {l.get("name") for l in (issue.get("labels") or [])}
+    if "published" in label_names or issue.get("state") == "closed":
+        return {"published": False, "reason": "already-published"}
 
     advisory_id = extract_advisory_id(issue)
     if not advisory_id:
@@ -96,6 +111,7 @@ def main(argv=None) -> int:
                            actor_is_maintainer=maintainer)
     if res["published"]:
         api.add_labels(issue["number"], ["published"])
+        api.remove_label(issue["number"], "approved")   # so re-adding can't re-trigger
         api.close_issue(issue["number"], reason="completed")
         print(f"published {res['id']} -> {res['url']}")
     else:

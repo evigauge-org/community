@@ -54,17 +54,52 @@ def test_unverifiable_advisory_is_not_auto_published():
     assert pub.published == []
 
 
+class _HttpErr(Exception):
+    def __init__(self, code):
+        self.code = code
+        super().__init__(str(code))
+
+
 def test_is_maintainer_checks_team_membership():
     def member_http(method, url, headers=None, body=None):
         return {"state": "active", "role": "member"}
 
     def nonmember_http(method, url, headers=None, body=None):
-        raise RuntimeError("404 Not Found")
+        raise _HttpErr(404)                      # 404 = definitively not a member -> False
 
     assert is_maintainer(member_http, token="t", org="evigauge-org",
                          team="community-maintainers", user="alice") is True
     assert is_maintainer(nonmember_http, token="t", org="evigauge-org",
                          team="community-maintainers", user="mallory") is False
+
+
+def test_is_maintainer_raises_loud_on_unexpected_error():
+    # A transient/5xx error must NOT silently no-op a real maintainer's approval; fail loud so
+    # the Action errors visibly and can be re-run, instead of eating the approval.
+    def flaky_http(method, url, headers=None, body=None):
+        raise _HttpErr(503)
+
+    try:
+        is_maintainer(flaky_http, token="t", org="o", team="t", user="u")
+        assert False, "expected the unexpected error to propagate"
+    except _HttpErr as e:
+        assert e.code == 503
+
+
+def test_already_published_issue_is_not_reposted():
+    pub = RecordingPublisher()
+    issue = {"number": 5, "title": "[Advisory] CVE-2026-1111 — x", "body": "y",
+             "labels": [{"name": "advisory-proposal"}, {"name": "approved"}, {"name": "published"}]}
+    res = publish_approved(issue, CFG, pub, fetch_by_id=lambda *a, **k: CLEAN,
+                           token="t", http=None, actor_is_maintainer=True)
+    assert res["published"] is False and res["reason"] == "already-published"
+    assert pub.published == []
+
+
+def test_extract_advisory_id_prefers_body_marker_over_edited_title():
+    issue = {"title": "maintainer renamed this to something else",
+             "body": "notes...\n\n<!-- advisory: CVE-2026-1111 source: ghsa -->"}
+    assert extract_advisory_id(issue) == "CVE-2026-1111"
 
 
 def test_publish_workflow_triggers_on_labeled():
