@@ -1,0 +1,57 @@
+name: "🔐 Advisory proposal"
+description: Propose an AI-security advisory for the Security Advisories feed (maintainers review before posting).
+title: "[Advisory] <identifier or short title>"
+labels: ["advisory-proposal", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this to surface an **already-public** AI-security issue. A maintainer reviews every
+        proposal before it is published. Do not include working exploits (see SECURITY.md).
+  - type: input
+    id: advisory_id
+    attributes:
+      label: Advisory identifier
+      description: CVE and/or GHSA id if it has one. Leave blank for a non-CVE frontier-AI discovery.
+      placeholder: "CVE-2026-12345 / GHSA-xxxx-xxxx-xxxx"
+  - type: dropdown
+    id: source
+    attributes:
+      label: Source
+      options: ["GitHub Advisory DB (ghsa)", "CISA KEV (kev)", "Manual / frontier-AI discovery (manual)"]
+    validations:
+      required: true
+  - type: input
+    id: packages
+    attributes:
+      label: Affected packages / systems
+      placeholder: "pip:langchain < 0.3.1"
+  - type: input
+    id: cvss
+    attributes:
+      label: CVSS score (if known)
+      placeholder: "8.1"
+  - type: dropdown
+    id: kev
+    attributes:
+      label: Known-exploited (CISA KEV)?
+      options: ["Unknown", "Yes", "No"]
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is the issue, who is affected, and what is the fix/mitigation?
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: One link per line (advisory, commit, writeup).
+    validations:
+      required: true
+  - type: textarea
+    id: evigauge_angle
+    attributes:
+      label: "Evigauge angle (optional)"
+      description: How a team could audit/detect this with Evigauge. Leave blank if not applicable.

@@ -1,0 +1,10 @@
+title: ""
+labels: []
+body:
+  - type: textarea
+    id: body
+    attributes:
+      label: What's on your mind?
+      description: Share insight, a question, a tool, or a resource. Cite sources where you can.
+    validations:
+      required: true

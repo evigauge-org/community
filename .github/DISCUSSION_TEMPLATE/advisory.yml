@@ -1,0 +1,34 @@
+title: "[Advisory] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security Advisories are normally posted by the alert pipeline after maintainer review.
+        This template is for maintainers posting a frontier-AI discovery by hand — keep the same
+        shape as the automated posts.
+  - type: input
+    id: identifier
+    attributes:
+      label: Identifier
+      placeholder: "CVE / GHSA / or 'frontier-AI discovery'"
+  - type: input
+    id: affected
+    attributes:
+      label: Affected packages / systems / models
+  - type: input
+    id: severity
+    attributes:
+      label: Severity (CVSS / qualitative) · KEV?
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary & mitigation
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+    validations:
+      required: true

@@ -1,0 +1,25 @@
+# Label set for evigauge-org/community. Apply with scripts/setup/apply-labels.sh (see go-live steps).
+- name: advisory-proposal
+  color: "b60205"
+  description: A proposed AI-security advisory awaiting maintainer review
+- name: approved
+  color: "0e8a16"
+  description: Maintainer-approved — triggers publish to the Security Advisories feed
+- name: published
+  color: "5319e7"
+  description: Published to the Security Advisories discussion feed
+- name: rejected
+  color: "6a737d"
+  description: Reviewed and declined
+- name: expired
+  color: "d4c5f9"
+  description: Auto-closed — not actioned within the expiry window
+- name: needs-triage
+  color: "fbca04"
+  description: Awaiting maintainer triage
+- name: "source:ghsa"
+  color: "1d76db"
+  description: Sourced from the GitHub Advisory Database
+- name: "source:kev"
+  color: "e99695"
+  description: Listed in the CISA Known Exploited Vulnerabilities catalog
