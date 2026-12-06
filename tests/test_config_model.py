@@ -6,7 +6,7 @@ def test_load_config_parses_scope_and_thresholds():
     cfg = load_config("config/ai-scope.yml")
     assert "langchain" in cfg.packages("pip")
     assert cfg.per_run_cap == 15 and cfg.expiry_days == 14
-    assert cfg.advisory_category_id
+    assert cfg.advisory_category == "Security Advisories"
     assert cfg.sources["ghsa"] is True
 
 

@@ -38,7 +38,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Seed starter discussions.")
     ap.add_argument("--repo", default=os.environ.get("ADVISORY_REPO", "evigauge-org/community"))
     ap.add_argument("--seed-dir", default="seed")
-    ap.add_argument("--category-ids", help="JSON map of category name -> node id (required unless --dry-run)")
+    ap.add_argument("--category-ids", help="JSON map of category name -> node id (optional; "
+                                           "resolved from the repo by name when omitted)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
@@ -51,10 +52,20 @@ def main(argv=None) -> int:
         run_seed(manifest, args.seed_dir, {i["category"]: "DRY" for i in manifest}, poster)
         return 0
 
-    category_ids = json.loads(args.category_ids or "{}")
     token = os.environ.get("ADVISORY_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
     from scripts.advisory.github_api import GitHubAPI
     api = GitHubAPI(args.repo, token=token)
+
+    # Resolve each manifest category to its node id by name (unless explicitly supplied).
+    if args.category_ids:
+        category_ids = json.loads(args.category_ids)
+    else:
+        category_ids = {}
+        for name in {item["category"] for item in manifest}:
+            cid = api.find_discussion_category_id(name)
+            if not cid:
+                sys.exit(f"category '{name}' not found — create it in the Discussions UI first")
+            category_ids[name] = cid
 
     def poster(category_id, title, body):
         return api.create_discussion(category_id, title, body)

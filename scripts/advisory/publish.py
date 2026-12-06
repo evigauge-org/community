@@ -107,7 +107,11 @@ def main(argv=None) -> int:
 
     maintainer = is_maintainer(default_http, token, args.repo, actor)
     api = GitHubAPI(args.repo, token=token)
-    publisher = GitHubPublisher(api, category_id=cfg.advisory_category_id)
+    category_id = cfg.advisory_category_id or api.find_discussion_category_id(cfg.advisory_category)
+    if not category_id:
+        print(f"could not resolve advisory category '{cfg.advisory_category}'; create it first")
+        return 1
+    publisher = GitHubPublisher(api, category_id=category_id)
     res = publish_approved(issue, cfg, publisher, fetch_by_id, token, default_http,
                            actor_is_maintainer=maintainer)
     if res["published"]:

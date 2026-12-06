@@ -2,6 +2,22 @@ from scripts.advisory.github_api import GitHubAPI
 from scripts.advisory.publishers import RecordingPublisher, GitHubPublisher
 
 
+def test_find_discussion_category_id_is_emoji_and_case_tolerant():
+    cats = {"data": {"repository": {"discussionCategories": {"nodes": [
+        {"id": "C_ANN", "name": "Announcements"},
+        {"id": "C_SEC", "name": "🔐 Security Advisories"},
+        {"id": "C_RES", "name": "🧰 Resources & Tools"},
+    ]}}}}
+
+    def http(method, url, headers=None, body=None):
+        return cats
+
+    api = GitHubAPI("evigauge-org/community", token="t", http=http)
+    assert api.find_discussion_category_id("Security Advisories") == "C_SEC"   # emoji ignored
+    assert api.find_discussion_category_id("resources & tools") == "C_RES"     # case ignored
+    assert api.find_discussion_category_id("Nonexistent") is None
+
+
 def recorder(responses):
     """Fake http that records every request and returns queued responses in order."""
     reqs = []

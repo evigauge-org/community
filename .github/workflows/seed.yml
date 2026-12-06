@@ -1,0 +1,37 @@
+name: seed
+
+# One-shot: post the starter discussions (seed/manifest.json) after the Discussion categories
+# exist. Categories are resolved by name, so no IDs to copy. Run via the Actions tab → Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Resolve + print without posting"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  discussions: write
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Seed starter discussions
+        env:
+          ADVISORY_TOKEN: ${{ secrets.ADVISORY_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ADVISORY_REPO: ${{ github.repository }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python -m scripts.seed.seed --dry-run
+          else
+            python -m scripts.seed.seed
+          fi

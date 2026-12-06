@@ -1,9 +1,10 @@
 # Single source of truth for advisory scope + thresholds. Never hardcode these in scripts.
 #
-# advisory_category_id MUST be replaced at go-live with the real node ID of the
-# "🔐 Security Advisories" Discussion category (captured in Task 1 Step 6). The placeholder
-# below keeps config loadable and tests green until then.
-advisory_category_id: "PLACEHOLDER_SET_AT_GO_LIVE"
+# The advisory feed category is resolved BY NAME at publish time (emoji/case tolerant), so just
+# name it here — no opaque node id to copy. Set advisory_category_id to a DIC_… value only if you
+# want to pin an explicit id and skip name resolution.
+advisory_category: "Security Advisories"
+advisory_category_id: ""
 
 per_run_cap: 15        # max proposals opened per scan run
 expiry_days: 14        # auto-close un-actioned proposals after this many days
