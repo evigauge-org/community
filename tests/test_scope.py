@@ -45,3 +45,21 @@ def test_kev_non_ai_product_with_empty_ecosystem_stays_out():
     a = Advisory(id="CVE-7", kev=True, packages=[("", "router-firmware", "")],
                  summary="network appliance command injection", details="")
     assert in_scope(a, CFG) is False
+
+
+def test_substring_false_positives_are_rejected():
+    # Regression: 'RAG' must not match inside 'storage'/'coverage', nor 'embedding' inside the
+    # non-AI phrase 'Object Linking & Embedding' (OLE). These flooded the live KEV feed.
+    for summary in [
+        "Cleartext Storage of a Password Vulnerability",
+        "Microsoft Windows Storage Link Following Vulnerability",
+        "Object Linking & Embedding (OLE) Remote Code Execution",
+        "Information Disclosure with insufficient coverage",
+    ]:
+        a = Advisory(id="X", kev=True, packages=[("", "some-product", "")], summary=summary, details="")
+        assert in_scope(a, CFG) is False, summary
+
+
+def test_acronym_keywords_match_as_whole_words():
+    assert in_scope(Advisory(id="Y", summary="A RAG pipeline data exfiltration", details=""), CFG) is True
+    assert in_scope(Advisory(id="Z", summary="MCP server tool poisoning", details=""), CFG) is True

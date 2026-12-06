@@ -7,8 +7,18 @@ is published — the filter decides what reaches the review queue, not what gets
 """
 from __future__ import annotations
 
+import re
+from functools import lru_cache
+
 from .config import ScopeConfig
 from .model import Advisory
+
+
+@lru_cache(maxsize=512)
+def _kw_pattern(keyword: str):
+    # Whole-word, case-insensitive. Word boundaries stop 'RAG' matching inside 'storage' and
+    # 'LLM'/'MCP' matching inside unrelated tokens — the live KEV feed flooded without this.
+    return re.compile(r"\b" + re.escape(keyword.lower()) + r"\b")
 
 
 def in_scope(advisory: Advisory, cfg: ScopeConfig) -> bool:
@@ -24,4 +34,4 @@ def in_scope(advisory: Advisory, cfg: ScopeConfig) -> bool:
         elif name.lower() in all_names:
             return True
     haystack = f"{advisory.summary}\n{advisory.details}".lower()
-    return any(kw.lower() in haystack for kw in cfg.keywords)
+    return any(_kw_pattern(kw).search(haystack) for kw in cfg.keywords)

@@ -13,7 +13,9 @@ sources:
   kev: true            # CISA Known Exploited Vulnerabilities catalog
 
 # An advisory is in scope if ANY affected package is in an allowlisted ecosystem below,
-# OR ANY keyword matches its summary/details (case-insensitive).
+# OR ANY keyword matches its summary/details as a WHOLE WORD (case-insensitive). Keep keywords
+# high-precision: bare 'embedding' matches "Object Linking & Embedding" (OLE), so use specific
+# AI phrasings. A maintainer still reviews every match.
 ecosystems:
   pip:
     - langchain
@@ -56,9 +58,13 @@ keywords:
   - agentic
   - RAG
   - retrieval-augmented
-  - embedding
-  - fine-tun
+  - vector embedding
+  - text embedding
+  - embedding model
+  - fine-tuning
+  - fine-tuned
   - MCP
+  - model context protocol
   - vector database
   - vector store
   - model serving
