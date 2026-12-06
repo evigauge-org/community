@@ -33,7 +33,6 @@ jobs:
           ADVISORY_TOKEN: ${{ secrets.ADVISORY_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ADVISORY_REPO: ${{ github.repository }}
-          MAINTAINERS_TEAM: community-maintainers
           GITHUB_EVENT_PATH: ${{ github.event_path }}
           GITHUB_ACTOR: ${{ github.actor }}
         run: python -m scripts.advisory.publish

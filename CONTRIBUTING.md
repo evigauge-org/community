@@ -26,5 +26,5 @@ and if an issue is not yet public, disclose it responsibly rather than here.
 
 ## Maintainers
 
-The `@evigauge-org/community-maintainers` team moderates, triages advisory proposals, and approves
+Maintainers (repo collaborators with write access) moderate, triage advisory proposals, and approve
 advisory posts.

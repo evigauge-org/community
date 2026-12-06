@@ -60,17 +60,20 @@ class _HttpErr(Exception):
         super().__init__(str(code))
 
 
-def test_is_maintainer_checks_team_membership():
-    def member_http(method, url, headers=None, body=None):
-        return {"state": "active", "role": "member"}
+def test_is_maintainer_checks_repo_collaborator_permission():
+    def admin_http(method, url, headers=None, body=None):
+        assert "collaborators" in url and "permission" in url
+        return {"permission": "admin", "user": {"login": "alice"}}
 
-    def nonmember_http(method, url, headers=None, body=None):
-        raise _HttpErr(404)                      # 404 = definitively not a member -> False
+    def write_http(method, url, headers=None, body=None):
+        return {"permission": "write", "role_name": "maintain"}
 
-    assert is_maintainer(member_http, token="t", org="evigauge-org",
-                         team="community-maintainers", user="alice") is True
-    assert is_maintainer(nonmember_http, token="t", org="evigauge-org",
-                         team="community-maintainers", user="mallory") is False
+    def none_http(method, url, headers=None, body=None):
+        return {"permission": "none"}        # not a collaborator
+
+    assert is_maintainer(admin_http, token="t", repo="evigauge-org/community", user="alice") is True
+    assert is_maintainer(write_http, token="t", repo="evigauge-org/community", user="bob") is True
+    assert is_maintainer(none_http, token="t", repo="evigauge-org/community", user="mallory") is False
 
 
 def test_is_maintainer_raises_loud_on_unexpected_error():
@@ -80,7 +83,7 @@ def test_is_maintainer_raises_loud_on_unexpected_error():
         raise _HttpErr(503)
 
     try:
-        is_maintainer(flaky_http, token="t", org="o", team="t", user="u")
+        is_maintainer(flaky_http, token="t", repo="evigauge-org/community", user="u")
         assert False, "expected the unexpected error to propagate"
     except _HttpErr as e:
         assert e.code == 503

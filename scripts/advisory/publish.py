@@ -34,14 +34,15 @@ def extract_advisory_id(issue: dict) -> str | None:
     return m.group(1) if m else None
 
 
-def is_maintainer(http, token: str, org: str, team: str, user: str) -> bool:
-    """True iff `user` is an active member of org/team.
+def is_maintainer(http, token: str, repo: str, user: str) -> bool:
+    """True iff `user` has write-level access to `repo` (admin / maintain / write collaborator).
 
-    A 404 means 'not a member' → False. Any OTHER error (403 token-scope, 5xx, network) is NOT
-    silently mapped to False — it is re-raised so the Action fails loudly and the approval can be
-    re-run, rather than silently eating a real maintainer's approval.
+    `evigauge-org` is a GitHub User account (no teams), so a maintainer is a repo collaborator, not
+    an org-team member. A 404 means 'no such collaborator' → False. Any OTHER error (5xx, network)
+    is re-raised so the Action fails loudly and the approval can be re-run, rather than silently
+    eating a real maintainer's approval.
     """
-    url = f"https://api.github.com/orgs/{org}/teams/{team}/memberships/{user}"
+    url = f"https://api.github.com/repos/{repo}/collaborators/{user}/permission"
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
     try:
         data = http("GET", url, headers=headers)
@@ -49,7 +50,9 @@ def is_maintainer(http, token: str, org: str, team: str, user: str) -> bool:
         if getattr(e, "code", None) == 404:
             return False
         raise
-    return (data or {}).get("state") == "active"
+    perm = (data or {}).get("permission")
+    role = (data or {}).get("role_name")
+    return perm in {"admin", "write", "maintain"} or role in {"admin", "maintain", "write"}
 
 
 def publish_approved(issue: dict, cfg, publisher, fetch_by_id, token: str, http,
@@ -83,7 +86,6 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Publish an approved advisory proposal to the feed.")
     ap.add_argument("--repo", default=os.environ.get("ADVISORY_REPO", "evigauge-org/community"))
     ap.add_argument("--config", default="config/ai-scope.yml")
-    ap.add_argument("--team", default=os.environ.get("MAINTAINERS_TEAM", "community-maintainers"))
     args = ap.parse_args(argv)
 
     from .config import load_config
@@ -93,7 +95,6 @@ def main(argv=None) -> int:
 
     cfg = load_config(args.config)
     token = os.environ.get("ADVISORY_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
-    org = args.repo.split("/")[0]
 
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as fh:
         event = json.load(fh)
@@ -104,7 +105,7 @@ def main(argv=None) -> int:
         print(f"label '{label}' is not 'approved'; nothing to do")
         return 0
 
-    maintainer = is_maintainer(default_http, token, org, args.team, actor)
+    maintainer = is_maintainer(default_http, token, args.repo, actor)
     api = GitHubAPI(args.repo, token=token)
     publisher = GitHubPublisher(api, category_id=cfg.advisory_category_id)
     res = publish_approved(issue, cfg, publisher, fetch_by_id, token, default_http,
